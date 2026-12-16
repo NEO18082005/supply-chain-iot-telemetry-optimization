@@ -1,0 +1,7 @@
+PubSubClient
+ArduinoJson
+DHT sensor library
+HX711
+Adafruit SSD1306
+Adafruit GFX Library
+
