@@ -1,0 +1,12 @@
+.pio/
+.platformio-core/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+data/*.db
+data/*.db-journal
+data/*.csv
+!data/primary_telemetry_logs.csv
+!data/mock_telemetry_demo.csv
+

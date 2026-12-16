@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "author": "Supply Chain IoT Research Prototype",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 15, "left": 0, "attrs": {} },
+    { "type": "wokwi-hx711", "id": "scale", "top": 25, "left": 300, "attrs": { "type": "50kg" } },
+    { "type": "wokwi-dht22", "id": "climate", "top": 35, "left": 640, "attrs": { "temperature": "6", "humidity": "65" } },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonic", "top": 210, "left": 300, "attrs": { "distance": "120" } },
+    { "type": "board-ssd1306", "id": "oled", "top": 225, "left": 640, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-pushbutton", "id": "zone_button", "top": 405, "left": 300, "attrs": { "color": "blue", "label": "Cycle zone", "key": "Z", "bounce": "0" } },
+    { "type": "wokwi-resistor", "id": "led_resistor", "top": 435, "left": 560, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "alert_led", "top": 435, "left": 650, "attrs": { "color": "red", "label": "Edge alert" } }
+  ],
+  "connections": [
+    [ "scale:DT", "esp:4", "green", [] ],
+    [ "scale:SCK", "esp:5", "blue", [] ],
+    [ "scale:VCC", "esp:3V3", "red", [] ],
+    [ "scale:GND", "esp:GND.1", "black", [] ],
+    [ "climate:SDA", "esp:15", "green", [] ],
+    [ "climate:VCC", "esp:3V3", "red", [] ],
+    [ "climate:GND", "esp:GND.1", "black", [] ],
+    [ "ultrasonic:TRIG", "esp:18", "green", [] ],
+    [ "ultrasonic:ECHO", "esp:19", "blue", [] ],
+    [ "ultrasonic:VCC", "esp:VIN", "red", [] ],
+    [ "ultrasonic:GND", "esp:GND.1", "black", [] ],
+    [ "oled:SDA", "esp:21", "green", [] ],
+    [ "oled:SCL", "esp:22", "blue", [] ],
+    [ "oled:VCC", "esp:3V3", "red", [] ],
+    [ "oled:GND", "esp:GND.1", "black", [] ],
+    [ "zone_button:1.l", "esp:13", "green", [] ],
+    [ "zone_button:2.l", "esp:GND.1", "black", [] ],
+    [ "esp:2", "led_resistor:1", "green", [ "v350", "h460", "*", "v60" ] ],
+    [ "led_resistor:2", "alert_led:A", "green", [] ],
+    [ "alert_led:C", "esp:GND.1", "black", [] ]
+  ]
+}
