@@ -30,7 +30,9 @@ Open `http://localhost:8501` and enable the dashboard's five-second auto-refresh
 
 ## Current verification status
 
-The public copy reloads with the arranged circuit intact. Starting the ESP32 produced baseline JSON with `edge_alert: false`, then Wokwi logged an ESP32 `assert failed` and rebooted repeatedly. The circuit layout and baseline telemetry are verified; a stable threshold/LED/MQTT-to-dashboard run is not yet verified in this copy. If the reboot appears during the viva, describe it honestly and use the cloud mock-data demo as a backup until the firmware runtime issue is corrected.
+The public copy reloads with the arranged circuit intact. An earlier ESP32 run logged `assert failed` and rebooted repeatedly; keep this as a known intermittent issue and mention it honestly if it recurs. In a follow-up run on 2026-12-16, the simulator stayed up with `Wokwi-GUEST` connected. Baseline telemetry showed `edge_alert: false`; raising the DHT22 to 32 °C produced Serial JSON with `edge_alert: true` and `alert_reason: "temp_c>30"`, and the red edge-alert LED lit.
+
+The live Wokwi-to-MQTT-to-ingestor path is confirmed: the telemetry CSV contains consecutive records from `esp32-supplychain-edge-01` at 32 °C with `edge_alert: true` and `temp_c>30`. The dashboard subsequently reported 1,106 telemetry packets and a 752.3 ms five-minute average. The checked workspace CSV snapshot contained 1,082 rows, so compare the dashboard count and CSV from the same project folder before using final counts in the thesis. Recent packet times show roughly 1.0–1.2 seconds between device and receiver timestamps; describe the dashboard value as measured ingestion latency. If the earlier assert returns, restart the simulator and use the cloud mock-data demo as a backup.
 
 ## 3. Run the sensor demonstration
 
