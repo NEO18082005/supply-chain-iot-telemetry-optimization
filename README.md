@@ -27,7 +27,9 @@ The Wokwi ESP32 publishes JSON telemetry to `broker.hivemq.com:1883` on `iiarp/s
 
 ### Hosted Streamlit dashboard
 
-[Open the Streamlit dashboard](https://supply-chain-iot-telemetry-optimization.streamlit.app/). This app is deployed from the private GitHub repository and should remain private to the Streamlit workspace unless viewers are explicitly invited. A fresh hosted instance shows the committed Wokwi telemetry snapshot; it does not run a persistent MQTT ingestor. Use the local cloud stack below for live Wokwi/HiveMQ ingestion.
+[Open the Streamlit dashboard](https://supply-chain-iot-telemetry-optimization.streamlit.app/). In hosted mode, the dashboard attempts to subscribe directly to `iiarp/supplychain/telemetry` on HiveMQ and refreshes every five seconds. When valid Wokwi packets arrive, it shows the live readings and offers the session's CSV export; if the broker cannot be reached or no packets arrive, the committed Wokwi snapshot remains available and the page reports its connection state.
+
+The hosted app writes live records to its temporary container storage. That is suitable for a viva demonstration, but it is not a durable archive: a container restart may clear its live SQLite database and CSV. Keep the local ingestor running when you need a longer-lived data capture. The public HiveMQ broker is shared, so send simulated readings only.
 
 ### Recorded verification
 
