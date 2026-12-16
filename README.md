@@ -19,6 +19,21 @@ The work is organized around these questions:
 
 The interactive circuit is available at [IIARP Supply Chain IoT Demo - Organized](https://wokwi.com/projects/483559701523870721). Its Wokwi copy is public; the original project remains unchanged.
 
+## Live telemetry workflow and verification
+
+![Wokwi ESP32 MQTT telemetry flow through HiveMQ, the ingestor, SQLite/CSV, and Streamlit](docs/images/mqtt-telemetry-flow.png)
+
+The Wokwi ESP32 publishes JSON telemetry to `broker.hivemq.com:1883` on `iiarp/supplychain/telemetry`. HiveMQ relays messages to `cloud/mqtt_ingestor.py`, which validates packets and writes SQLite records and `data/primary_telemetry_logs.csv`. The Streamlit dashboard reads the ingested data and is served locally at `http://localhost:8501`.
+
+### Recorded verification
+
+- On 2026-12-16 at 16:26 UTC, a direct MQTT 3.1.1 smoke test completed CONNECT, SUBSCRIBE, PUBLISH, and message echo on a temporary unique topic. The public HiveMQ broker and topic routing were reachable from the Windows environment at that time.
+- In the Wokwi threshold demonstration, raising the DHT22 to 32 °C produced `edge_alert: true` with `alert_reason: "temp_c>30"`; the red edge-alert LED lit. The ingestor saved records from `esp32-supplychain-edge-01` to the primary telemetry CSV.
+- A dashboard snapshot reported 1,106 packets and a 752.3 ms five-minute average. The committed CSV snapshot contains 1,082 rows. These were separate snapshots and are not presented as matching totals; use the exported CSV row count for the dataset and capture dashboard metrics during the same final run if reporting both.
+- An earlier ESP32 run logged `assert failed` and rebooted repeatedly. A later Wokwi run remained stable through the threshold check. See [`DEMO_GUIDE.md`](DEMO_GUIDE.md) for the demonstration steps and recovery note.
+
+The public HiveMQ broker is shared for learning and testing, so use simulated telemetry only; do not send private or production data through it. See [HiveMQ's public broker information](https://www.hivemq.com/mqtt/public-mqtt-broker/).
+
 ## Repository map
 
 | Path | Purpose |
@@ -28,7 +43,7 @@ The interactive circuit is available at [IIARP Supply Chain IoT Demo - Organized
 | `tests/` | Pipeline, model-leakage, and optimizer constraint tests |
 | `data/primary_telemetry_logs.csv` | Curated Wokwi-simulated primary telemetry |
 | `data/mock_telemetry_demo.csv` | Synthetic control/demo telemetry |
-| `docs/` | Research scope and telemetry data dictionary |
+| `docs/` | Research scope, telemetry data dictionary, and MQTT flow image |
 | `DEMO_GUIDE.md` | Viva run-through, alert thresholds, and current verification status |
 
 ## What is included
