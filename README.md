@@ -25,6 +25,10 @@ The interactive circuit is available at [IIARP Supply Chain IoT Demo - Organized
 
 The Wokwi ESP32 publishes JSON telemetry to `broker.hivemq.com:1883` on `iiarp/supplychain/telemetry`. HiveMQ relays messages to `cloud/mqtt_ingestor.py`, which validates packets and writes SQLite records and `data/primary_telemetry_logs.csv`. The Streamlit dashboard reads the ingested data and is served locally at `http://localhost:8501`.
 
+### Hosted Streamlit dashboard
+
+[Open the Streamlit dashboard](https://supply-chain-iot-telemetry-optimization.streamlit.app/). This app is deployed from the private GitHub repository and should remain private to the Streamlit workspace unless viewers are explicitly invited. A fresh hosted instance shows the committed Wokwi telemetry snapshot; it does not run a persistent MQTT ingestor. Use the local cloud stack below for live Wokwi/HiveMQ ingestion.
+
 ### Recorded verification
 
 - On 2026-12-16 at 16:26 UTC, a direct MQTT 3.1.1 smoke test completed CONNECT, SUBSCRIBE, PUBLISH, and message echo on a temporary unique topic. The public HiveMQ broker and topic routing were reachable from the Windows environment at that time.
