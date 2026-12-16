@@ -52,7 +52,7 @@ def read_failure_count() -> int:
 def telemetry_frame() -> pd.DataFrame:
     init_database(DB_PATH)
     with sqlite3.connect(DB_PATH) as connection:
-        return pd.read_sql_query(
+        packets = pd.read_sql_query(
             """SELECT t.timestamp_utc, t.received_at_utc, t.ingestion_latency_ms,
                       z.zone_name AS zone, d.device_id, t.payload_kg,
                       t.capacity_utilization_pct, t.obstacle_cm, t.temp_c,
@@ -64,9 +64,18 @@ def telemetry_frame() -> pd.DataFrame:
                ORDER BY t.telemetry_id DESC LIMIT 500""",
             connection,
         )
+    if not packets.empty or not PRIMARY_CSV.exists():
+        return packets
+
+    # A fresh hosted instance has no MQTT ingestor or persistent database yet.
+    # Show the committed Wokwi sample so the hosted dashboard remains useful.
+    snapshot = pd.read_csv(PRIMARY_CSV)
+    if snapshot.empty:
+        return snapshot
+    return snapshot.tail(500).iloc[::-1].reset_index(drop=True)
 
 
-def telemetry_summary() -> tuple[int, float, int]:
+def telemetry_summary() -> tuple[int, float | None, int, bool]:
     init_database(DB_PATH)
     five_minute_cutoff = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
     with sqlite3.connect(DB_PATH) as connection:
@@ -81,7 +90,21 @@ def telemetry_summary() -> tuple[int, float, int]:
                WHERE edge_alert = 1 AND julianday(received_at_utc) >= julianday(?)""",
             (five_minute_cutoff,),
         ).fetchone()[0]
-    return int(total), float(average or 0.0), int(alerts)
+    if total:
+        return int(total), float(average) if average is not None else None, int(alerts), False
+
+    if not PRIMARY_CSV.exists():
+        return 0, None, 0, False
+
+    snapshot = pd.read_csv(PRIMARY_CSV)
+    if snapshot.empty:
+        return 0, None, 0, False
+    received_at = pd.to_datetime(snapshot["received_at_utc"], errors="coerce", utc=True)
+    recent = snapshot.loc[received_at >= pd.Timestamp(five_minute_cutoff)]
+    recent_latency = pd.to_numeric(recent["ingestion_latency_ms"], errors="coerce")
+    recent_alerts = recent["edge_alert"].astype(str).str.lower().eq("true").sum()
+    average_latency = float(recent_latency.mean()) if recent_latency.notna().any() else None
+    return len(snapshot), average_latency, int(recent_alerts), True
 
 
 @st.cache_data(ttl=30, show_spinner="Updating forecasts and fleet plan…")
@@ -99,7 +122,7 @@ if auto_refresh:
 try:
     packets = telemetry_frame()
     failures = read_failure_count()
-    total_valid, avg_latency, alerts = telemetry_summary()
+    total_valid, avg_latency, alerts, snapshot_mode = telemetry_summary()
     total_attempted = total_valid + failures
     dq_rate = (100.0 * total_valid / total_attempted) if total_attempted else 100.0
     result = forecast_result(str(DB_PATH))
@@ -108,9 +131,15 @@ except Exception as exc:
     st.error(f"Dashboard data could not be loaded: {exc}")
     st.stop()
 
+if snapshot_mode:
+    st.info(
+        "Showing the committed Wokwi telemetry snapshot. This hosted app does not run the MQTT ingestor; "
+        "use the local cloud stack for live HiveMQ or Wokwi updates."
+    )
+
 kpis = st.columns(5)
-kpis[0].metric("Live telemetry packets", f"{total_valid:,}")
-kpis[1].metric("Avg ingestion latency (5 min)", f"{avg_latency:,.1f} ms")
+kpis[0].metric("Wokwi snapshot records" if snapshot_mode else "Live telemetry packets", f"{total_valid:,}")
+kpis[1].metric("Avg ingestion latency (5 min)", f"{avg_latency:,.1f} ms" if avg_latency is not None else "—")
 kpis[2].metric("DQ pass rate", f"{dq_rate:.1f}%")
 kpis[3].metric("Edge alerts (5 min)", f"{alerts}")
 kpis[4].metric("Optimized daily fleet cost", f"{fleet_cost}")
@@ -118,7 +147,7 @@ kpis[4].metric("Optimized daily fleet cost", f"{fleet_cost}")
 live_tab, forecast_tab = st.tabs(["Live telemetry", "Forecasting & optimization"])
 
 with live_tab:
-    st.subheader("Live telemetry stream")
+    st.subheader("Wokwi telemetry snapshot" if snapshot_mode else "Live telemetry stream")
     if packets.empty:
         st.info("Waiting for telemetry. Start the Wokwi firmware or the mock publisher to populate this view.")
     else:
@@ -173,3 +202,4 @@ st.caption(
     "Latency uses event time when the device clock is within 30 seconds of arrival; otherwise the dashboard shows measured handler time. "
     "Recent latency and alert metrics use receiver timestamps. Outlier observations are retained and flagged; validation failures are recorded separately."
 )
+
